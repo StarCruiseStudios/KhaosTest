@@ -1,6 +1,23 @@
 // The pipeline for WarpGate that builds Khaos Test, on Windows. It needs the Khaos checkout beside this one. Projects that use
 // Khaos Test include this checkout in their own build, so nothing is published.
 
+// For the WarpGate server, which builds what is on main. See "The next WarpGate" in WarpGate's README.
+repositories = ["StarCruiseStudios/Khaos"]
+
+serverPipelines = [
+    {
+        id = "khaos-test"
+        name = "Khaos Test"
+        description = "Builds and tests the framework, its JUnit runner and the example"
+        group = "Khaos"
+        triggers = [{ type = "push", branch = "main" }]
+        steps = [
+            { id = "build", name = "Build and test", command = ["{repository}/gradlew.bat", "build", "--no-daemon", "--console=plain"] }
+        ]
+    }
+]
+
+// For the WarpGate plugin, which builds this checkout.
 pipelines = [
     {
         id = "khaos-test"
