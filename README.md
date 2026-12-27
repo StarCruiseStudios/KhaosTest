@@ -258,3 +258,16 @@ or fails, and the last one that was registered runs first.
 val server = Given("A server") { Server().apply { start() } }
 CleanUpAfter("The server stops") { server.stop() }
 ```
+
+## Pending scenarios
+
+`Pending` ends a scenario that cannot run, such as one that needs a tool that is
+not installed. It fails unless the build allows that, which reports it as
+skipped:
+
+```kotlin
+tasks.test {
+    useJUnitPlatform()
+    systemProperty("com.starcruisestudios.khaos.test.failOnPending", false)
+}
+```

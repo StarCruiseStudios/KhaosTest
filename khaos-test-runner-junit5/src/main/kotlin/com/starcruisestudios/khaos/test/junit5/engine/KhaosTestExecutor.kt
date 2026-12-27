@@ -96,7 +96,8 @@ internal object KhaosTestExecutor {
                 if (config.failOnPending) {
                     TestExecutionResult.failed(result.exception)
                 } else {
-                    TestExecutionResult.successful()
+                    // Build tools and IDEs show it as skipped.
+                    TestExecutionResult.aborted(result.exception)
                 }
             }
             is ScenarioResult.ERROR -> TestExecutionResult.failed(result.exception)

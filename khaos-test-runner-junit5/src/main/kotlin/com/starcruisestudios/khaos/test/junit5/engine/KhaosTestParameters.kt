@@ -40,7 +40,7 @@ class KhaosTestParameters(private val config: ConfigurationParameters) {
 
     /**
      * Indicates whether test scenarios should be considered failed if a pending
-     * result is returned.
+     * result is returned. They are reported as aborted (skipped) otherwise.
      *
      * Specify using the "com.starcruisestudios.khaos.test.failOnPending"
      * property. Defaults to true.
