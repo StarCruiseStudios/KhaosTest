@@ -662,6 +662,72 @@ infix fun <T> Iterable<T>.containsAnyOf(elements: Iterable<T>): Result<Iterable<
     }
 }
 
+/**
+ * Validates that a value is a substring of [text]. A success [Result] is returned
+ * containing the value when it is a substring of [text], otherwise a failure [Result]
+ * with an [IllegalStateException] is returned.
+ *
+ * @receiver Any string.
+ */
+infix fun String.isIn(text: CharSequence): Result<String> {
+    return getResult(this in text) { "String '$this' should be a substring of '$text'." }
+}
+
+/**
+ * Validates that a value is an element of the [collection]. A success [Result] is returned
+ * containing the value when it is an element of the [collection], otherwise a failure [Result]
+ * with an [IllegalStateException] is returned.
+ *
+ * @receiver Any element.
+ */
+infix fun <T> T.isIn(collection: Iterable<T>): Result<T> {
+    return getResult(this in collection) { "Value '$this' should be an element of '$collection'." }
+}
+
+/**
+ * Validates that a value is a key of the [map]. A success [Result] is returned
+ * containing the value when it is a key of the [map], otherwise a failure [Result]
+ * with an [IllegalStateException] is returned.
+ *
+ * @receiver Any key.
+ */
+infix fun <K> K.isIn(map: Map<K, *>): Result<K> {
+    return getResult(this in map) { "Value '$this' should be a key of '$map'." }
+}
+
+/**
+ * Validates that a value is not a substring of [text]. A success [Result] is returned
+ * containing the value when it is not a substring of [text], otherwise a failure [Result]
+ * with an [IllegalStateException] is returned.
+ *
+ * @receiver Any string.
+ */
+infix fun String.isNotIn(text: CharSequence): Result<String> {
+    return getResult(this !in text) { "String '$this' should not be a substring of '$text'." }
+}
+
+/**
+ * Validates that a value is not an element of the [collection]. A success [Result] is returned
+ * containing the value when it is not an element of the [collection], otherwise a failure [Result]
+ * with an [IllegalStateException] is returned.
+ *
+ * @receiver Any element.
+ */
+infix fun <T> T.isNotIn(collection: Iterable<T>): Result<T> {
+    return getResult(this !in collection) { "Value '$this' should not be an element of '$collection'." }
+}
+
+/**
+ * Validates that a value is not a key of the [map]. A success [Result] is returned
+ * containing the value when it is not a key of the [map], otherwise a failure [Result]
+ * with an [IllegalStateException] is returned.
+ *
+ * @receiver Any key.
+ */
+infix fun <K> K.isNotIn(map: Map<K, *>): Result<K> {
+    return getResult(this !in map) { "Value '$this' should not be a key of '$map'." }
+}
+
 private inline fun <T> T.getResult(result: Boolean, failureMessage: () -> String): Result<T> {
     return if (result) {
         Result.success(this)

@@ -1172,4 +1172,64 @@ class ValidationsTest {
             }
         )
     }
+
+    @Test
+    fun isIn() {
+        tryAll(
+            {
+                val result = "b" isIn "abc"
+                assertEquals("b", result.getOrThrow())
+            },
+            {
+                val result = "d" isIn "abc"
+                assertTrue(result.isFailure)
+            },
+            {
+                val result = 2 isIn listOf(1, 2)
+                assertEquals(2, result.getOrThrow())
+            },
+            {
+                val result = 3 isIn listOf(1, 2)
+                assertTrue(result.isFailure)
+            },
+            {
+                val result = "a" isIn mapOf("a" to 1)
+                assertEquals("a", result.getOrThrow())
+            },
+            {
+                val result = "b" isIn mapOf("a" to 1)
+                assertTrue(result.isFailure)
+            }
+        )
+    }
+
+    @Test
+    fun isNotIn() {
+        tryAll(
+            {
+                val result = "b" isNotIn "abc"
+                assertTrue(result.isFailure)
+            },
+            {
+                val result = "d" isNotIn "abc"
+                assertEquals("d", result.getOrThrow())
+            },
+            {
+                val result = 2 isNotIn listOf(1, 2)
+                assertTrue(result.isFailure)
+            },
+            {
+                val result = 3 isNotIn listOf(1, 2)
+                assertEquals(3, result.getOrThrow())
+            },
+            {
+                val result = "a" isNotIn mapOf("a" to 1)
+                assertTrue(result.isFailure)
+            },
+            {
+                val result = "b" isNotIn mapOf("a" to 1)
+                assertEquals("b", result.getOrThrow())
+            }
+        )
+    }
 }
