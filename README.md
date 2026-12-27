@@ -201,3 +201,60 @@ of failed tests.
 
 > Scenario Result: **PASSED**
 ```
+
+## Set up
+
+Khaos Test is not published. Include its build from a checkout beside the
+project, and add the library and the engine that runs it on the JUnit platform:
+
+```kotlin
+// settings.gradle.kts
+includeBuild("../KhaosTest")
+
+// build.gradle.kts
+dependencies {
+    testImplementation("com.starcruisestudios:khaos-test")
+    testRuntimeOnly("com.starcruisestudios:khaos-test-runner-junit5")
+}
+
+tasks.test { useJUnitPlatform() }
+```
+
+The steps are written to SLF4J, or to the standard output when the project has
+no logging backend, so they are in the test report either way.
+
+## Coroutines
+
+The steps of a `SuspendingScenario` can suspend. They run with `runBlocking`,
+and the scenario receives the scope of that coroutine.
+
+```kotlin
+SuspendingScenario("A message is received") { scope ->
+    val messages = Given("A channel") { Channel<String>() }
+    scope.launch { messages.send("Hello") }
+    val message = When("A message is awaited") { messages.receive() }
+    Then("It arrives", "Hello") { Verify.that(message isEqualTo it) }
+}
+```
+
+Use `SuspendingSteps` to run them in another kind of coroutine:
+
+```kotlin
+Scenario("A timer rings after a minute") {
+    runTest {
+        SuspendingSteps {
+            // Given, When and Then
+        }
+    }
+}
+```
+
+## Clean up
+
+`CleanUpAfter` releases what a step created. It runs whether the scenario passes
+or fails, and the last one that was registered runs first.
+
+```kotlin
+val server = Given("A server") { Server().apply { start() } }
+CleanUpAfter("The server stops") { server.stop() }
+```

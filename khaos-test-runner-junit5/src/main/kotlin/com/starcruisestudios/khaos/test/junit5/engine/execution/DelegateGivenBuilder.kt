@@ -19,6 +19,6 @@ internal class DelegateGivenBuilder(private val steps: StepExecution) : GivenBui
     }
 
     override fun <T> Given(description: String, value: StepBlock.() -> T): T {
-        return steps.executeStep(description, StepExecution.TestStep::GivenStep, value)
+        return steps.executeStep(description, StepExecution.TestStep::GivenStep, { steps.value() })
     }
 }

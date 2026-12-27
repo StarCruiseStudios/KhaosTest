@@ -19,7 +19,7 @@ internal class DelegateWhenBuilder(private val steps: StepExecution) : WhenBuild
     }
 
     override fun <T> When(description: String, action: StepBlock.() -> T): T {
-        return steps.executeStep(description, StepExecution.TestStep::WhenStep, action)
+        return steps.executeStep(description, StepExecution.TestStep::WhenStep, { steps.action() })
     }
 
     override fun <T> DeferredWhen(description: String, action: StepBlock.() -> T): () -> T {

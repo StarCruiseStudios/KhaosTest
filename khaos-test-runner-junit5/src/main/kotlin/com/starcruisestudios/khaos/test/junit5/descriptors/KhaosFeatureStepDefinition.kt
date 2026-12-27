@@ -73,8 +73,17 @@ internal class KhaosFeatureStepDefinition : FeatureBuilder {
 
     override fun Scenario(scenarioName: String, definition: ScenarioBuilder.() -> Unit) : ScenarioCleanUpBuilder {
         val newScenario = ScenarioProperties(definition, sourceLocation = SourceLocator.capture())
-        scenarioDefinitions[scenarioName] = newScenario
+        addScenario(scenarioName, newScenario)
         return ScenarioCleanUpBuilderImpl(newScenario)
+    }
+
+    private fun addScenario(scenarioName: String, scenario: ScenarioProperties) {
+        // A second scenario would otherwise replace the first one, which would
+        // then never be executed.
+        check(scenarioName !in scenarioDefinitions) {
+            "The feature already has a scenario named '$scenarioName'."
+        }
+        scenarioDefinitions[scenarioName] = scenario
     }
 
     private inner class TaggedScenarioBuilder(private val tags: List<String>) : ScenarioDefinitionBuilder {
@@ -84,7 +93,7 @@ internal class KhaosFeatureStepDefinition : FeatureBuilder {
                 tags = tags,
                 sourceLocation = SourceLocator.capture()
             )
-            this@KhaosFeatureStepDefinition.scenarioDefinitions[scenarioName] = newScenario
+            this@KhaosFeatureStepDefinition.addScenario(scenarioName, newScenario)
             return ScenarioCleanUpBuilderImpl(newScenario)
         }
     }

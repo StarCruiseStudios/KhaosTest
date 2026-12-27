@@ -12,6 +12,8 @@ package com.starcruisestudios.khaos.test.api
 
 import io.github.oshai.kotlinlogging.KotlinLogging
 import org.junit.platform.commons.annotation.Testable
+import org.slf4j.LoggerFactory
+import org.slf4j.helpers.NOPLoggerFactory
 
 /**
  * Marker annotation for [KhaosTestDsl] classes.
@@ -33,7 +35,13 @@ abstract class KhaosSpecification {
      *
      * This property can be overridden to define a custom logger.
      */
-    open val logAdapter: KhaosLogAdapter by lazy { KhaosKLogAdapter(KotlinLogging.logger { }) }
+    open val logAdapter: KhaosLogAdapter by lazy {
+        if (LoggerFactory.getILoggerFactory() is NOPLoggerFactory) {
+            KhaosConsoleLogAdapter()
+        } else {
+            KhaosKLogAdapter(KotlinLogging.logger { })
+        }
+    }
 
     /**
      * The [KhaosFormatProvider] that provides the format used when logging
@@ -311,4 +319,24 @@ interface ScenarioBuilder : GivenStepBuilder, WhenStepBuilder, ThenStepBuilder {
      * scenario.
      */
     fun Pending(reason: String)
+
+    /**
+     * Registers an [action] that is executed after the scenario to release
+     * something that one of its steps created, such as a file or a server.
+     *
+     * These actions will always be executed, even if the scenario fails. The
+     * last one that was registered is executed first, and all of them are
+     * executed before the clean up steps of the feature. A failure in an
+     * [action] will cause a [ScenarioResult.ERROR] result for a scenario that
+     * did not already fail.
+     */
+    fun CleanUpAfter(description: String, action: StepBlock.() -> Unit)
+
+    /**
+     * Defines [steps] whose actions can suspend. Call this from a coroutine
+     * that the scenario starts, such as with `runBlocking` or `runTest`.
+     *
+     * The steps are logged in order with the other steps of the scenario.
+     */
+    suspend fun SuspendingSteps(steps: suspend SuspendingScenarioBuilder.() -> Unit)
 }

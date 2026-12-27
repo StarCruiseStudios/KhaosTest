@@ -46,7 +46,7 @@ private constructor(private val steps: StepExecution)
                     steps.clear()
                 } catch (pe: PendingScenarioException) {
                     result = ScenarioResult.PENDING(pe)
-                } catch (ex: Exception) {
+                } catch (ex: Throwable) {
                     result = ScenarioResult.ERROR(ex)
                 }
 
@@ -62,7 +62,7 @@ private constructor(private val steps: StepExecution)
                     logger.printFeatureLifecycleBanner("Clean Up")
                     cleanup.forEach(::apply)
                     steps.logSteps(logger)
-                } catch (ex: Exception) {
+                } catch (ex: Throwable) {
                     // An exception thrown durring cleanup will cause an ERROR
                     // result.
                     result = ScenarioResult.ERROR(ex)

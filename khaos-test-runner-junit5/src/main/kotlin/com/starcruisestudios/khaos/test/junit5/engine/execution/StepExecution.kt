@@ -17,7 +17,7 @@ import com.starcruisestudios.khaos.test.api.StepResult
 internal class StepExecution : StepBlock {
     private val steps = mutableListOf<TestStep>()
 
-    private fun addStep(
+    fun addStep(
         description: String,
         result: StepResult,
         buildStep: (StepMessageProps) -> TestStep,
@@ -28,10 +28,10 @@ internal class StepExecution : StepBlock {
         steps.add(buildStep(message))
     }
 
-    fun <T> executeStep(
+    inline fun <T> executeStep(
         description: String,
-        buildStep: (StepMessageProps) -> TestStep,
-        action: StepBlock.() -> T,
+        noinline buildStep: (StepMessageProps) -> TestStep,
+        action: () -> T,
         expected: Any? = Unit,
         resultOnException: (Throwable) -> StepResult.FailedStepResult = StepResult::ERROR
     ): T {
@@ -41,7 +41,8 @@ internal class StepExecution : StepBlock {
             evaluated = action()
             result = StepResult.PASSED
             return evaluated
-        } catch (ex: Exception) {
+        } catch (ex: Throwable) {
+            // Failed assertions are errors rather than exceptions.
             result = resultOnException(ex)
             throw ex
         } finally {
@@ -54,6 +55,15 @@ internal class StepExecution : StepBlock {
         buildStep: (StepMessageProps) -> TestStep,
         action: StepBlock.() -> T
     ): () -> T {
+        addStep(description, StepResult.DEFERRED, buildStep)
+        return { action() }
+    }
+
+    fun <T> executeSuspendingDeferredStep(
+        description: String,
+        buildStep: (StepMessageProps) -> TestStep,
+        action: suspend StepBlock.() -> T
+    ): suspend () -> T {
         addStep(description, StepResult.DEFERRED, buildStep)
         return { action() }
     }
@@ -91,6 +101,13 @@ internal class StepExecution : StepBlock {
                     writer.printStep(it.message)
                     prevStep = it
                 }
+                is TestStep.CleanUpStep -> {
+                    if (prevStep !is TestStep.CleanUpStep) {
+                        writer.printStepLabel("Clean Up")
+                    }
+                    writer.printStep(it.message)
+                    prevStep = it
+                }
                 is TestStep.LogStep -> {
                     writer.printStepMessage(it.message.description)
                 }
@@ -111,6 +128,7 @@ internal class StepExecution : StepBlock {
         class GivenStep(message: StepMessageProps) : TestStep(message)
         class WhenStep(message: StepMessageProps) : TestStep(message)
         class ThenStep(message: StepMessageProps) : TestStep(message)
+        class CleanUpStep(message: StepMessageProps) : TestStep(message)
         class LogStep(message: StepMessageProps) : TestStep(message)
         class PendingStep(message: StepMessageProps) : TestStep(message)
     }

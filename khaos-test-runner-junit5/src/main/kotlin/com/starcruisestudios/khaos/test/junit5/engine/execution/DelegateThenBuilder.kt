@@ -20,7 +20,7 @@ internal class DelegateThenBuilder(private val steps: StepExecution) : ThenBuild
 
     override fun <T> Then(description: String, assertion: StepBlock.() -> T): T {
         return steps.executeStep(description,
-            StepExecution.TestStep::ThenStep, assertion, resultOnException = StepResult::FAILED
+            StepExecution.TestStep::ThenStep, { steps.assertion() }, resultOnException = StepResult::FAILED
         )
     }
 
@@ -32,7 +32,7 @@ internal class DelegateThenBuilder(private val steps: StepExecution) : ThenBuild
         return steps.executeStep(
             description,
             StepExecution.TestStep::ThenStep,
-            { assertion(expectedValue) },
+            { steps.assertion(expectedValue) },
             expected = expectedValue,
             resultOnException = StepResult::FAILED
         )

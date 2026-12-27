@@ -21,6 +21,9 @@ dependencies {
     implementation(libs.slf4j.api)
     implementation(libs.kotlinx.coroutines.core)
 
+    // Gradle needs it to run the engine.
+    runtimeOnly(libs.junit.platform.launcher)
+
     testImplementation(libs.junit.platform.testkit)
     testImplementation(libs.mockk)
     testRuntimeOnly(libs.junit.jupiter.engine)

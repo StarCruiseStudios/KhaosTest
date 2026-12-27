@@ -155,7 +155,7 @@ infix fun <T : Throwable> (()->Any?).doesThrow(type: Class<T>): Result<T> {
     @Suppress("TooGenericExceptionCaught") // Have to catch everything to handle generic exceptions.
     try {
         this()
-    } catch (e: Exception) {
+    } catch (e: Throwable) {
         @Suppress("InstanceOfCheckForException") // Generic exception types cannot be caught.
         return if (type.isAssignableFrom(e.javaClass)) {
             @Suppress("UNCHECKED_CAST") // It is checked above
@@ -181,9 +181,41 @@ fun <T> (()->T).doesNotThrow(): Result<T> {
     return try {
         val result = this()
         Result.success(result)
-    } catch (e: Exception) {
+    } catch (e: Throwable) {
         Result.failure(IllegalStateException("An unexpected exception was thrown.", e))
     }
+}
+
+/**
+ * Validates that a suspending action throws an exception of the given type [T],
+ * in the same way as for an action that does not suspend.
+ *
+ * @receiver Any parameterless suspending action.
+ */
+suspend inline fun <reified T : Throwable> (suspend ()->Any?).doesThrow(): Result<T> {
+    return this.doesThrow(T::class.java)
+}
+
+/**
+ * Validates that a suspending action throws an exception of the given [type],
+ * in the same way as for an action that does not suspend.
+ *
+ * @receiver Any parameterless suspending action.
+ */
+suspend infix fun <T : Throwable> (suspend ()->Any?).doesThrow(type: Class<T>): Result<T> {
+    val outcome = runCatching { this() }
+    return { outcome.getOrThrow() }.doesThrow(type)
+}
+
+/**
+ * Validates that a suspending action does not throw any exceptions, in the same
+ * way as for an action that does not suspend.
+ *
+ * @receiver Any parameterless suspending action.
+ */
+suspend fun <T> (suspend ()->T).doesNotThrow(): Result<T> {
+    val outcome = runCatching { this() }
+    return { outcome.getOrThrow() }.doesNotThrow()
 }
 
 /**

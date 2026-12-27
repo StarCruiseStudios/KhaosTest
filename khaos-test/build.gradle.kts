@@ -8,6 +8,7 @@ description = """
 """.trimIndent()
 
 dependencies {
+    api(libs.kotlinx.coroutines.core)
     implementation(libs.kotlin.logging)
     implementation(libs.junit.platform.commons)
     implementation(libs.slf4j.api)

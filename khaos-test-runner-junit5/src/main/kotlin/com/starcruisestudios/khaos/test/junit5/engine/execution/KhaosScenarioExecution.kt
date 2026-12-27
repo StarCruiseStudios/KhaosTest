@@ -13,6 +13,7 @@ import com.starcruisestudios.khaos.test.api.ScenarioBuilder
 import com.starcruisestudios.khaos.test.api.ScenarioResult
 import com.starcruisestudios.khaos.test.api.StepBlock
 import com.starcruisestudios.khaos.test.api.StepResult
+import com.starcruisestudios.khaos.test.api.SuspendingScenarioBuilder
 import com.starcruisestudios.khaos.test.api.TestStepBuilder
 import com.starcruisestudios.khaos.test.api.ThenBuilder
 import com.starcruisestudios.khaos.test.api.ThenStepBuilder
@@ -32,6 +33,16 @@ private constructor(private val steps: StepExecution)
     ThenBuilder by DelegateThenBuilder(steps)
 {
     constructor() : this(StepExecution())
+
+    private val scenarioCleanUp = ArrayDeque<Pair<String, StepBlock.() -> Unit>>()
+
+    override fun CleanUpAfter(description: String, action: StepBlock.() -> Unit) {
+        scenarioCleanUp.addFirst(description to action)
+    }
+
+    override suspend fun SuspendingSteps(definition: suspend SuspendingScenarioBuilder.() -> Unit) {
+        DelegateSuspendingScenarioBuilder(this, steps).definition()
+    }
 
     override fun Pending(reason: String) {
         steps.executeStep(
@@ -54,23 +65,45 @@ private constructor(private val steps: StepExecution)
             apply(scenarioImplementation)
         } catch (pe: PendingScenarioException) {
             result = ScenarioResult.PENDING(pe)
-        } catch (ex: Exception) {
-            // Result will be overridden in the finally block if the exception
-            // was thrown from within a test step. If it was not thrown from a
-            // test step, this will handle the exception as an ERROR.
+        } catch (ex: Throwable) {
+            // Failed assertions are errors rather than exceptions, so every
+            // throwable has to be handled here.
             result = ScenarioResult.ERROR(ex)
-        } finally {
-            try {
-                cleanup.forEach(::apply)
-                steps.logSteps(writer)
-            } catch (ex: Exception) {
-                // An exception thrown durring cleanup will cause an ERROR
-                // result.
-                result = ScenarioResult.ERROR(ex)
+        }
+
+        // Every clean up is executed, even if an earlier one fails. The failure
+        // of the scenario itself is reported in preference to one of these.
+        val cleanUpActions = scenarioCleanUp.map { (description, action) ->
+            {
+                steps.executeStep(description, StepExecution.TestStep::CleanUpStep, { action() })
             }
+        } + cleanup.map { { it() } }
+        cleanUpActions.forEach { cleanUpAction ->
+            try {
+                cleanUpAction()
+            } catch (ex: Throwable) {
+                result = result.withCleanUpFailure(ex)
+            }
+        }
+
+        try {
+            steps.logSteps(writer)
+        } catch (ex: Throwable) {
+            result = result.withCleanUpFailure(ex)
         }
 
         return result
     }
-}
 
+    private fun ScenarioResult.withCleanUpFailure(failure: Throwable): ScenarioResult {
+        val original = when (this) {
+            is ScenarioResult.PASSED, is ScenarioResult.PENDING -> return ScenarioResult.ERROR(failure)
+            is ScenarioResult.ERROR -> exception
+            is ScenarioResult.FAILED -> exception
+        }
+        if (original !== failure) {
+            original.addSuppressed(failure)
+        }
+        return this
+    }
+}
