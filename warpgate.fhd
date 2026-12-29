@@ -16,16 +16,3 @@ serverPipelines = [
         ]
     }
 ]
-
-// For the WarpGate plugin, which builds this checkout.
-pipelines = [
-    {
-        id = "khaos-test"
-        name = "Khaos Test"
-        description = "Builds and tests the framework, its JUnit runner and the example"
-        group = "Khaos"
-        steps = [
-            { id = "build", name = "Build and test", command = ["{repository}/gradlew.bat", "build", "--console=plain"] }
-        ]
-    }
-]
