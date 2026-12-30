@@ -4,16 +4,19 @@
  * See LICENSE file in the project root for details.
  */
 
-@file:OptIn(ExperimentalCoroutinesApi::class)
-
 package com.starcruisestudios.khaos.test.junit5.engine
 
 import com.starcruisestudios.khaos.test.api.ScenarioResult
 import com.starcruisestudios.khaos.test.junit5.descriptors.KhaosLogContext
 import com.starcruisestudios.khaos.test.junit5.descriptors.KhaosSpecTestDescriptor
-import kotlinx.coroutines.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import org.junit.platform.engine.ExecutionRequest
 import org.junit.platform.engine.support.descriptor.EngineDescriptor
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * [KhaosExecutor] implementation that will execute tests described by an
@@ -39,24 +42,34 @@ internal object KhaosEngineExecutor : KhaosExecutor<EngineDescriptor> {
         }
     }
 
-    @OptIn(DelicateCoroutinesApi::class)
-    private suspend inline fun runParallel(
+    /**
+     * Runs each specification on a thread of its own pool, so that those that
+     * block do not keep the threads of [Dispatchers] from the code under test.
+     */
+    private suspend fun runParallel(
         request: ExecutionRequest,
         testDescriptor: EngineDescriptor,
         executor: KhaosExecutorCollection,
         logContext: KhaosLogContext
     ) {
-        newSingleThreadContext("KhaosTestLogging").use { loggingCoroutineContext ->
+        val specifications = testDescriptor.children.filterIsInstance<KhaosSpecTestDescriptor>()
+        val threadCount = specifications.size.coerceIn(1, Runtime.getRuntime().availableProcessors())
+        val threadNumber = AtomicInteger()
+        val classLoader = Thread.currentThread().contextClassLoader
+        val threads = Executors.newFixedThreadPool(threadCount) { runnable ->
+            Thread(runnable, "KhaosTest-${threadNumber.incrementAndGet()}").apply {
+                isDaemon = true
+                contextClassLoader = classLoader
+            }
+        }
+        threads.asCoroutineDispatcher().use { dispatcher ->
             coroutineScope {
-                testDescriptor.children
-                    .filterIsInstance<KhaosSpecTestDescriptor>()
-                    .forEach { childDescriptor ->
-                        val childLogContext = logContext.getChild(childDescriptor.specificationInstance.logAdapter)
-                        executor.execute(request, childDescriptor, childLogContext)
-                        withContext(loggingCoroutineContext) {
-                            logContext.flush()
-                        }
+                specifications.forEach { specification ->
+                    launch(dispatcher) {
+                        val childLogContext = logContext.getChild(specification.specificationInstance.logAdapter)
+                        executor.execute(request, specification, childLogContext)
                     }
+                }
             }
         }
     }

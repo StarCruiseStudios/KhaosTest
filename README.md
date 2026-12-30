@@ -225,6 +225,20 @@ tasks.test { useJUnitPlatform() }
 The steps are written to SLF4J, or to the standard output when the project has
 no logging backend, so they are in the test report either way.
 
+## Parallel execution
+
+Specifications run in parallel, each on a thread of its own, and the scenarios of
+one specification run one after another. So specifications must not share
+anything that one of them changes, such as a file, a port or a system property.
+A build can switch it off:
+
+```kotlin
+tasks.test {
+    useJUnitPlatform()
+    systemProperty("junit.jupiter.execution.parallel.enabled", false)
+}
+```
+
 ## Tags
 
 `Feature("fast") { ... }` tags all scenarios of a feature, and

@@ -30,7 +30,7 @@ internal object KhaosSpecExecutor : KhaosExecutor<KhaosSpecTestDescriptor> {
         KhaosTestExecutor.executeContainer(request, testDescriptor, emptyContainerMessage) {
             val writer = testDescriptor.specificationInstance.formatProvider.buildWriter(logContext)
 
-            writer.printSpecBanner(testDescriptor.displayName)
+            logContext.printHeading(level = 1) { writer.printSpecBanner(testDescriptor.displayName) }
 
             testDescriptor.children.forEach { childDescriptor: TestDescriptor ->
                 executor.execute(request, childDescriptor, logContext)

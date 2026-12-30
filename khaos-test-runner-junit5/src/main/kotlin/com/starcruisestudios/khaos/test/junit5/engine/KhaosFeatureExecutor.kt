@@ -32,7 +32,9 @@ internal object KhaosFeatureExecutor : KhaosExecutor<KhaosFeatureTestDescriptor>
                 .specTestDescriptor
                 .specificationInstance
             val writer = specificationInstance.formatProvider.buildWriter(logContext)
-            writer.printFeatureBanner(testDescriptor.displayName, testDescriptor.tags.map { it.name })
+            logContext.printHeading(level = 2) {
+                writer.printFeatureBanner(testDescriptor.displayName, testDescriptor.tags.map { it.name })
+            }
 
             testDescriptor.discoveryFailure?.let { failure ->
                 writer.printStepMessage("Feature could not be built: $failure")

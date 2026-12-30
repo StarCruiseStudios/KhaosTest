@@ -19,5 +19,7 @@ internal class DelegatingLogContext(private val logAdapter: KhaosLogAdapter)
         return DelegatingLogContext(logAdapter)
     }
 
+    override fun printHeading(level: Int, print: () -> Unit) = print()
+
     override fun flush() { }
 }

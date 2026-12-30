@@ -50,7 +50,8 @@ class KhaosTestParameters(private val config: ConfigurationParameters) {
     }
 
     /**
-     * Indicates whether test scenarios should be executed in parallel.
+     * Indicates whether specifications should be executed in parallel. The
+     * scenarios of one specification are always executed one after another.
      *
      * Specify using the "junit.jupiter.execution.parallel.enabled" property.
      * Defaults to true.

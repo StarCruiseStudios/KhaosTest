@@ -48,6 +48,8 @@ internal object KhaosScenarioExecutor : KhaosExecutor<KhaosScenarioTestDescripto
                 testDescriptor.scenarioImplementation)
 
             writer.printScenarioResultBanner(result)
+            // While the scenario is still the one being executed, so that build
+            // tools show its log with it.
             logContext.flush()
             return@executeTest result
         }

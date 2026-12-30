@@ -19,6 +19,13 @@ internal interface KhaosLogContext : KhaosLogAdapter {
     fun getChild(logAdapter: KhaosLogAdapter) : KhaosLogContext
 
     /**
+     * Logs what the [print] function writes to this context as the heading of
+     * the messages that follow, until the next one of the same or a lower
+     * [level]. It may be logged again if other messages come between.
+     */
+    fun printHeading(level: Int, print: () -> Unit)
+
+    /**
      * Flushes this logContext.
      */
     fun flush()
