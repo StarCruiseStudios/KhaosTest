@@ -60,7 +60,8 @@ class KhaosTestParameters(private val config: ConfigurationParameters) {
     }
     
     /**
-     * The set of tag filters to apply when executing tests.
+     * The set of tag filters to apply when executing tests. They apply to each
+     * scenario, which also has the tags of its feature.
      *
      * Specify using the "junit.jupiter.tags" property. Tags should be
      * comma-separated. Prefix a tag with "-" to exclude it.

@@ -225,6 +225,30 @@ tasks.test { useJUnitPlatform() }
 The steps are written to SLF4J, or to the standard output when the project has
 no logging backend, so they are in the test report either way.
 
+## Tags
+
+`Feature("fast") { ... }` tags all scenarios of a feature, and
+`Tagged("fast").Scenario("...") { ... }` a single one. The property
+`junit.jupiter.tags` selects scenarios by their tags: `fast` runs only those with
+that tag, `-slow` leaves out those with that one, and `fast,-slow` does both.
+
+## Deferred actions
+
+`DeferredWhen` returns its action, so that a later step can run it, such as one
+that verifies that it throws. The log shows where it runs. A scenario fails if
+one of its deferred actions never runs.
+
+## Test values
+
+`TestException` is an exception that only a test throws, and `TestDisposable` is
+an `AutoCloseable` that knows whether it is disposed:
+
+```kotlin
+val disposable = TestDisposable(false)
+disposable.dispose()
+Verify.that(disposable.isDisposed.isTrue())
+```
+
 ## Coroutines
 
 The steps of a `SuspendingScenario` can suspend. They run with `runBlocking`,

@@ -7,6 +7,8 @@
 package com.starcruisestudios.khaos.test.junit5.engine
 
 import com.starcruisestudios.khaos.test.api.ScenarioResult
+import com.starcruisestudios.khaos.test.junit5.descriptors.KhaosFeatureTestDescriptor
+import com.starcruisestudios.khaos.test.junit5.engine.KhaosTestParameters.TagFilter
 import org.junit.platform.engine.ExecutionRequest
 import org.junit.platform.engine.TestDescriptor
 import org.junit.platform.engine.TestExecutionResult
@@ -27,49 +29,47 @@ internal object KhaosTestExecutor {
         emptyMessage: (T) -> String,
         execution: () -> ScenarioResult
     ) {
-        if (testDescriptor.children.isEmpty()) {
+        if (testDescriptor.children.isEmpty() && !testDescriptor.mayRegisterTests()) {
             val reason = emptyMessage(testDescriptor)
             request.engineExecutionListener.executionSkipped(testDescriptor, reason)
             return
         }
-        
-        val includeTags = request.configurationParameters.khaosParameters().tags
-            .filter { it.include }
-            .map { it.tag }
-        
-        
-        if (!includeTags.isEmpty() && !testIncludesTags(testDescriptor, includeTags)) {
-            request.engineExecutionListener.executionSkipped(
-                testDescriptor,
-                "Test not included by tag filter: ${includeTags.joinToString(",")}"
-            )
-            return
-        }
 
-        val excludeTags = request.configurationParameters.khaosParameters().tags
-            .filter { !it.include }
-            .map { it.tag }
-        
-        if (!excludeTags.isEmpty() && testDescriptor.tags.any { excludeTags.contains(it.name) }) {
-            request.engineExecutionListener.executionSkipped(testDescriptor, "Test excluded by tag filter: ${excludeTags.joinToString(",")}")
+        val tagFilters = request.configurationParameters.khaosParameters().tags
+        if (!isSelected(testDescriptor, tagFilters)) {
+            request.engineExecutionListener.executionSkipped(testDescriptor, describeTagFilters(tagFilters))
             return
         }
 
         executeTest(request, testDescriptor, execution)
     }
 
-    fun testIncludesTags(testDescriptor: TestDescriptor, includeTags: List<String>): Boolean {
-        if (testDescriptor.tags.any { includeTags.contains(it.name) }) {
+    /**
+     * Indicates whether the [tagFilters] select the [testDescriptor]. They
+     * select scenarios one by one, by the tags of the scenario and its feature.
+     * A container is selected if anything in it is.
+     */
+    fun isSelected(testDescriptor: TestDescriptor, tagFilters: Set<TagFilter>): Boolean {
+        if (tagFilters.isEmpty()) {
             return true
         }
-        for (child in testDescriptor.children) {
-            if (testIncludesTags(child, includeTags)) {
-                return true
-            }
+        if (testDescriptor.isContainer) {
+            // The tags of the scenarios are not known if their feature failed.
+            val isFailed = (testDescriptor as? KhaosFeatureTestDescriptor)?.discoveryFailure != null
+            return isFailed || testDescriptor.children.any { isSelected(it, tagFilters) }
         }
-        return false
+
+        val tags = testDescriptor.tags.map { it.name }
+        val (included, excluded) = tagFilters.partition { it.include }
+        return (included.isEmpty() || included.any { it.tag in tags }) && excluded.none { it.tag in tags }
     }
-    
+
+    /** Describes the [tagFilters] as the reason why a test is skipped. */
+    fun describeTagFilters(tagFilters: Set<TagFilter>): String {
+        val filters = tagFilters.joinToString(",") { if (it.include) it.tag else "-${it.tag}" }
+        return "Test not selected by tag filter: $filters"
+    }
+
     /**
      * Runs a test [execution] defined by the given [request] and
      * [testDescriptor] and reports the result to the test framework.

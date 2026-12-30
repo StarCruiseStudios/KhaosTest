@@ -42,7 +42,8 @@ internal class KhaosFeatureTestDescriptor(
     displayName: String,
     uniqueId: UniqueId,
     sourceLocation: SourceLocation?,
-    sourceMethodName: String?
+    sourceMethodName: String?,
+    val discoveryFailure: Throwable? = null
 ) : AbstractTestDescriptor(
     uniqueId,
     displayName,
@@ -53,4 +54,8 @@ internal class KhaosFeatureTestDescriptor(
     override fun getType(): TestDescriptor.Type = TestDescriptor.Type.CONTAINER
 
     override fun getTags() = tags
+
+    // Without this, a feature that could not be built would be removed from the
+    // tests, as it has no scenarios.
+    override fun mayRegisterTests(): Boolean = discoveryFailure != null
 }

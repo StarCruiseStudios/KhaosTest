@@ -10,12 +10,19 @@ import com.starcruisestudios.khaos.test.api.KhaosWriter
 import com.starcruisestudios.khaos.test.api.StepBlock
 import com.starcruisestudios.khaos.test.api.StepMessageProps
 import com.starcruisestudios.khaos.test.api.StepResult
+import java.util.Collections
 
 /**
  * Aggregates the results of step executions.
  */
 internal class StepExecution : StepBlock {
-    private val steps = mutableListOf<TestStep>()
+    // A deferred action can run on a thread that the scenario started.
+    private val steps = Collections.synchronizedList(mutableListOf<TestStep>())
+    private val deferredActions = mutableListOf<DeferredAction>()
+
+    /** The descriptions of the deferred actions that never ran. */
+    val unexecutedDeferredActions: List<String>
+        get() = deferredActions.filter { !it.hasExecuted }.map { it.description }
 
     fun addStep(
         description: String,
@@ -55,8 +62,11 @@ internal class StepExecution : StepBlock {
         buildStep: (StepMessageProps) -> TestStep,
         action: StepBlock.() -> T
     ): () -> T {
-        addStep(description, StepResult.DEFERRED, buildStep)
-        return { action() }
+        val deferredAction = addDeferredAction(description, buildStep)
+        return {
+            logExecution(deferredAction)
+            action()
+        }
     }
 
     fun <T> executeSuspendingDeferredStep(
@@ -64,8 +74,28 @@ internal class StepExecution : StepBlock {
         buildStep: (StepMessageProps) -> TestStep,
         action: suspend StepBlock.() -> T
     ): suspend () -> T {
+        val deferredAction = addDeferredAction(description, buildStep)
+        return {
+            logExecution(deferredAction)
+            action()
+        }
+    }
+
+    private fun addDeferredAction(
+        description: String,
+        buildStep: (StepMessageProps) -> TestStep
+    ): DeferredAction {
         addStep(description, StepResult.DEFERRED, buildStep)
-        return { action() }
+        return DeferredAction(description).also(deferredActions::add)
+    }
+
+    private fun logExecution(deferredAction: DeferredAction) {
+        deferredAction.hasExecuted = true
+        addStep(
+            "A deferred action is executed: `${deferredAction.description}`",
+            StepResult.PASSED,
+            TestStep::ThenStep
+        )
     }
 
     fun executeNoOpStep(
@@ -78,7 +108,7 @@ internal class StepExecution : StepBlock {
 
     fun logSteps(writer: KhaosWriter) {
         var prevStep: TestStep? = null
-        steps.forEach {
+        synchronized(steps) { steps.toList() }.forEach {
             when (it) {
                 is TestStep.GivenStep -> {
                     if (prevStep !is TestStep.GivenStep) {
@@ -122,6 +152,11 @@ internal class StepExecution : StepBlock {
 
     fun clear() {
         steps.clear()
+    }
+
+    private class DeferredAction(val description: String) {
+        @Volatile
+        var hasExecuted = false
     }
 
     internal sealed class TestStep(val message: StepMessageProps) {

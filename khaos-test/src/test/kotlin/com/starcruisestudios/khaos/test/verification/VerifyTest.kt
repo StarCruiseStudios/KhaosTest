@@ -25,5 +25,20 @@ class VerifyTest {
         val result = Result.failure<Int>(exception)
         val e = assertThrows<VerificationException> { Verify.that(result) }
         assertEquals(exception, e.cause)
+        assertEquals("This is a test exception", e.message)
+    }
+
+    @Test
+    fun verifyFailureHasTheMessageOfTheTestAndTheReason() {
+        val result = Result.failure<Int>(TestException("This is the reason"))
+        val e = assertThrows<VerificationException> { Verify.that(result) { "This is the message" } }
+        assertEquals("This is the message\nThis is the reason", e.message)
+    }
+
+    @Test
+    fun verifyFailureWithoutAReasonNamesTheCause() {
+        val result = Result.failure<Int>(TestException())
+        val e = assertThrows<VerificationException> { Verify.that(result) }
+        assertEquals("com.starcruisestudios.khaos.test.exceptions.TestException", e.message)
     }
 }

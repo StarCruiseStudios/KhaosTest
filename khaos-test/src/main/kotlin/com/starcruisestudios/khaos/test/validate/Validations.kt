@@ -55,12 +55,13 @@ fun Boolean.isFalse(): Result<Boolean> {
  * returned containing the value when it is equal to the other value provided,
  * otherwise a failure [Result] with an [IllegalStateException] is returned.
  *
- * This method checks for value equality.
+ * This method checks for value equality. The failure names both types when the
+ * values look the same, and says where long texts or lists differ.
  *
  * @receiver Any nullable value to validate.
  */
 infix fun <T : Any?> T.isEqualTo(other: T): Result<T> {
-    return getResult(this == other) { "The value '$this' should match value '$other'." }
+    return getResult(this == other) { describeInequality(this, other) }
 }
 
 /**
@@ -497,6 +498,50 @@ infix fun String.containsMatchFor(regex: Regex): Result<String> {
         Result.failure(IllegalStateException(
             "The string should contain a match for the regex '${regex.pattern}"))
     }
+}
+
+/**
+ * Validates that a value is less than some [other] value. A success
+ * [Result] is returned containing the value when it is, otherwise a failure
+ * [Result] with an [IllegalStateException] is returned.
+ *
+ * @receiver Any comparable value.
+ */
+infix fun <T : Comparable<T>> T.isLessThan(other: T): Result<T> {
+    return getResult(this < other) { "The value '$this' should be less than '$other'." }
+}
+
+/**
+ * Validates that a value is less than or equal to some [other] value. A success
+ * [Result] is returned containing the value when it is, otherwise a failure
+ * [Result] with an [IllegalStateException] is returned.
+ *
+ * @receiver Any comparable value.
+ */
+infix fun <T : Comparable<T>> T.isLessThanOrEqualTo(other: T): Result<T> {
+    return getResult(this <= other) { "The value '$this' should be less than or equal to '$other'." }
+}
+
+/**
+ * Validates that a value is greater than some [other] value. A success
+ * [Result] is returned containing the value when it is, otherwise a failure
+ * [Result] with an [IllegalStateException] is returned.
+ *
+ * @receiver Any comparable value.
+ */
+infix fun <T : Comparable<T>> T.isGreaterThan(other: T): Result<T> {
+    return getResult(this > other) { "The value '$this' should be greater than '$other'." }
+}
+
+/**
+ * Validates that a value is greater than or equal to some [other] value. A success
+ * [Result] is returned containing the value when it is, otherwise a failure
+ * [Result] with an [IllegalStateException] is returned.
+ *
+ * @receiver Any comparable value.
+ */
+infix fun <T : Comparable<T>> T.isGreaterThanOrEqualTo(other: T): Result<T> {
+    return getResult(this >= other) { "The value '$this' should be greater than or equal to '$other'." }
 }
 
 /**

@@ -86,6 +86,15 @@ private constructor(private val steps: StepExecution)
             }
         }
 
+        val unexecuted = if (result == ScenarioResult.PASSED) steps.unexecutedDeferredActions else emptyList()
+        if (unexecuted.isNotEmpty()) {
+            unexecuted.forEach { Info("Deferred action was not executed: `$it`") }
+            val names = unexecuted.joinToString { "'$it'" }
+            result = ScenarioResult.FAILED(
+                IllegalStateException("The scenario has deferred actions that were not executed: $names.")
+            )
+        }
+
         try {
             steps.logSteps(writer)
         } catch (ex: Throwable) {

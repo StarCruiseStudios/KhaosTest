@@ -240,6 +240,9 @@ interface WhenBuilder {
      * the purpose of the action. The [action] provided will be returned so
      * it can be assigned to a variable.
      *
+     * Each execution of the action is logged. A scenario that would otherwise
+     * pass has a [ScenarioResult.FAILED] result if the action never runs.
+     *
      * An exception that is thrown from this step will cause a
      * [ScenarioResult.ERROR] result for the scenario.
      */

@@ -929,6 +929,165 @@ class ValidationsTest {
     }
 
     @Test
+    fun isLessThan() {
+        tryAll(
+            {
+                // A value below.
+                val result = 9 isLessThan 10
+                assertTrue(result.isSuccess)
+            },
+            {
+                // An equal value.
+                val result = 10 isLessThan 10
+                assertTrue(result.isFailure)
+            },
+            {
+                // A value above.
+                val result = 11 isLessThan 10
+                assertTrue(result.isFailure)
+            }
+        )
+    }
+
+    @Test
+    fun isLessThanOrEqualTo() {
+        tryAll(
+            {
+                // A value below.
+                val result = 9 isLessThanOrEqualTo 10
+                assertTrue(result.isSuccess)
+            },
+            {
+                // An equal value.
+                val result = 10 isLessThanOrEqualTo 10
+                assertTrue(result.isSuccess)
+            },
+            {
+                // A value above.
+                val result = 11 isLessThanOrEqualTo 10
+                assertTrue(result.isFailure)
+            }
+        )
+    }
+
+    @Test
+    fun isGreaterThan() {
+        tryAll(
+            {
+                // A value below.
+                val result = 9 isGreaterThan 10
+                assertTrue(result.isFailure)
+            },
+            {
+                // An equal value.
+                val result = 10 isGreaterThan 10
+                assertTrue(result.isFailure)
+            },
+            {
+                // A value above.
+                val result = 11 isGreaterThan 10
+                assertTrue(result.isSuccess)
+            }
+        )
+    }
+
+    @Test
+    fun isGreaterThanOrEqualTo() {
+        tryAll(
+            {
+                // A value below.
+                val result = 9 isGreaterThanOrEqualTo 10
+                assertTrue(result.isFailure)
+            },
+            {
+                // An equal value.
+                val result = 10 isGreaterThanOrEqualTo 10
+                assertTrue(result.isSuccess)
+            },
+            {
+                // A value above.
+                val result = 11 isGreaterThanOrEqualTo 10
+                assertTrue(result.isSuccess)
+            }
+        )
+    }
+
+    @Test
+    fun comparisonsReturnTheValueAndDescribeTheFailure() {
+        assertEquals("a", ("a" isLessThan "b").getOrThrow())
+        assertEquals("The value '10' should be less than '10'.", (10 isLessThan 10).exceptionOrNull()?.message)
+        assertEquals(
+            "The value '9' should be greater than or equal to '10'.",
+            (9 isGreaterThanOrEqualTo 10).exceptionOrNull()?.message
+        )
+    }
+
+    private fun failureOf(actual: Any?, expected: Any?): String? =
+        (actual isEqualTo expected).exceptionOrNull()?.message
+
+    @Test
+    fun isEqualToNamesTheTypesOfValuesThatLookTheSame() {
+        assertEquals("The value '1' of type Int should match value '1' of type Long.", failureOf(1, 1L))
+        assertEquals("The value 'null' of type null should match value 'null' of type String.", failureOf(null, "null"))
+        assertEquals("The value '1' should match value '2'.", failureOf(1, 2L))
+        assertEquals(
+            "The value '[1, 2]' should match value '[1, 2]'.\n" +
+                "The lists differ at index 1: actual '2' of type Int, expected '2' of type Long.",
+            failureOf(listOf(1, 2), listOf<Any>(1, 2L))
+        )
+    }
+
+    @Test
+    fun isEqualToShowsWhereLongTextsDiffer() {
+        val lines = (1..9).map { "This is line $it" }
+        val actual = lines.joinToString("\n")
+        val expected = actual.replace("line 5", "row 5")
+        assertEquals(
+            "The value '$actual' should match value '$expected'.\n" +
+                """
+                The texts differ at index 68 (line 5, column 9):
+                  actual:   ...s is line 4\nThis is line 5\nThis is line 6\nThis is line 7\nThi...
+                  expected: ...s is line 4\nThis is row 5\nThis is line 6\nThis is line 7\nThis...
+                """.trimIndent(),
+            failureOf(actual, expected)
+        )
+    }
+
+    @Test
+    fun isEqualToShowsWhereOneTextEnds() {
+        val text = "0123456789".repeat(5)
+        assertEquals(
+            "The value '$text' should match value '${text}x'.\n" +
+                "The texts differ at index 50 (line 1, column 51):\n" +
+                "  actual:   ...01234567890123456789\n" +
+                "  expected: ...01234567890123456789x",
+            failureOf(text, text + "x")
+        )
+    }
+
+    @Test
+    fun isEqualToShowsWhereLongListsDiffer() {
+        val list = (1..20).toList()
+        val changed = list.map { if (it == 13) 0 else it }
+        assertEquals(
+            "The value '$list' should match value '$changed'.\n" +
+                "The lists differ at index 12: actual '13', expected '0'.",
+            failureOf(list, changed)
+        )
+        assertEquals(
+            "The value '$list' should match value '${list + 21}'.\n" +
+                "The lists differ at index 20: actual has 20 elements, expected has 21.",
+            failureOf(list, list + 21)
+        )
+    }
+
+    @Test
+    fun isEqualToKeepsTheFailureOfShortValuesShort() {
+        assertEquals("The value 'abc' should match value 'abd'.", failureOf("abc", "abd"))
+        assertEquals("The value '[1, 2]' should match value '[1, 3]'.", failureOf(listOf(1, 2), listOf(1, 3)))
+    }
+
+    @Test
     fun isInRange() {
         tryAll(
             {

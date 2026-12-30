@@ -22,6 +22,15 @@ internal object KhaosScenarioExecutor : KhaosExecutor<KhaosScenarioTestDescripto
         executor: KhaosExecutorCollection,
         logContext: KhaosLogContext
     ) {
+        val tagFilters = request.configurationParameters.khaosParameters().tags
+        if (!KhaosTestExecutor.isSelected(testDescriptor, tagFilters)) {
+            request.engineExecutionListener.executionSkipped(
+                testDescriptor,
+                KhaosTestExecutor.describeTagFilters(tagFilters)
+            )
+            return
+        }
+
         KhaosTestExecutor.executeTest(request, testDescriptor) {
             val specificationInstance = testDescriptor
                 .featureTestDescriptor

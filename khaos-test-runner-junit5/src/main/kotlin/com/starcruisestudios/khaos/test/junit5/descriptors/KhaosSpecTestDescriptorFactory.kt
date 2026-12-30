@@ -9,6 +9,8 @@ package com.starcruisestudios.khaos.test.junit5.descriptors
 import com.starcruisestudios.khaos.test.api.FeatureDefinition
 import com.starcruisestudios.khaos.test.junit5.util.childId
 import org.junit.platform.engine.TestDescriptor
+import java.lang.reflect.InvocationTargetException
+import kotlin.reflect.KCallable
 import kotlin.reflect.full.createType
 import kotlin.reflect.full.memberFunctions
 import kotlin.reflect.full.memberProperties
@@ -32,37 +34,45 @@ internal object KhaosSpecTestDescriptorFactory {
             specificationTestId)
         specDescriptor.setParent(parent)
 
-        // Discover all properties that return the FeatureDefinition.
+        // Discover all properties and functions that return the FeatureDefinition.
+        val featureType = FeatureDefinition::class.createType()
         props.specificationInstance::class.memberProperties
-            .filter { it.returnType == FeatureDefinition::class.createType() }
-            .forEach { feature ->
-                val featureDefinition = feature.getter.call(props.specificationInstance) as FeatureDefinition
-                val featureSteps = KhaosFeatureStepDefinition().apply(featureDefinition.buildFeature)
-                val featureProps = KhaosFeatureProps(
-                    feature.name,
-                    featureDefinition.tags,
-                    featureSteps,
-                    featureDefinition.sourceLocation,
-                    feature.getter.name
-                )
-                val featureDescriptor = KhaosFeatureTestDescriptorFactory.build(featureProps, specDescriptor)
-                specDescriptor.addChild(featureDescriptor)
-            }
+            .filter { it.returnType == featureType }
+            .forEach { addFeature(it.name, it.getter, props, specDescriptor) }
         props.specificationInstance::class.memberFunctions
-            .filter { it.returnType == FeatureDefinition::class.createType() }
-            .forEach { feature ->
-                val featureDefinition = feature.call(props.specificationInstance) as FeatureDefinition
-                val featureSteps = KhaosFeatureStepDefinition().apply(featureDefinition.buildFeature)
-                val featureProps = KhaosFeatureProps(
-                    feature.name,
-                    featureDefinition.tags,
-                    featureSteps,
-                    featureDefinition.sourceLocation,
-                    feature.name)
-                val featureDescriptor = KhaosFeatureTestDescriptorFactory.build(featureProps, specDescriptor)
-                specDescriptor.addChild(featureDescriptor)
-            }
+            .filter { it.returnType == featureType }
+            .forEach { addFeature(it.name, it, props, specDescriptor) }
 
         return specDescriptor
+    }
+
+    private fun addFeature(
+        featureName: String,
+        definition: KCallable<*>,
+        props: KhaosSpecProps,
+        specDescriptor: KhaosSpecTestDescriptor
+    ) {
+        var featureDefinition: FeatureDefinition? = null
+        var featureSteps = KhaosFeatureStepDefinition()
+        var failure: Throwable? = null
+        try {
+            featureDefinition = definition.call(props.specificationInstance) as FeatureDefinition
+            featureSteps.apply(featureDefinition.buildFeature)
+        } catch (@Suppress("TooGenericExceptionCaught") ex: Throwable) {
+            // Only this feature is reported as failed. An exception here would
+            // stop every specification from running.
+            failure = (ex as? InvocationTargetException)?.targetException ?: ex
+            featureSteps = KhaosFeatureStepDefinition()
+        }
+
+        val featureProps = KhaosFeatureProps(
+            featureName,
+            featureDefinition?.tags.orEmpty(),
+            featureSteps,
+            featureDefinition?.sourceLocation,
+            definition.name,
+            failure
+        )
+        specDescriptor.addChild(KhaosFeatureTestDescriptorFactory.build(featureProps, specDescriptor))
     }
 }

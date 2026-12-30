@@ -22,5 +22,6 @@ internal data class KhaosFeatureProps(
     val tags: List<String>,
     val featureSteps: KhaosFeatureStepDefinition,
     val sourceLocation: SourceLocation?,
-    val sourceMethodName: String?
+    val sourceMethodName: String?,
+    val discoveryFailure: Throwable? = null
 )

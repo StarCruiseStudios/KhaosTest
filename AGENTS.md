@@ -14,6 +14,7 @@ They belong to the repository, for everyone who works in it.
 | Note | Read it before you |
 | --- | --- |
 | [writing-tests.md](.memory/writing-tests.md) | write tests with Khaos Test, or change how it verifies |
+| [engine.md](.memory/engine.md) | change the engine, or add something to the framework |
 
 **Update** them in the same commit as your work, without being asked:
 

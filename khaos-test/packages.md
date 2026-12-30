@@ -17,6 +17,10 @@ language.
 This package provides the API for accessing the functionality of the Khaos Test
 framework.
 
+# Package com.starcruisestudios.khaos.test.disposables
+
+This package provides closeable types for use in various test situations.
+
 # Package com.starcruisestudios.khaos.test.exceptions
 
 This package provides Exception types for use in various test situations.

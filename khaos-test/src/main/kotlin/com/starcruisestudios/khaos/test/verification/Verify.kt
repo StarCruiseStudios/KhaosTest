@@ -13,7 +13,8 @@ object Verify {
     /**
      * Verifies that a [result] is successful. If the result is successful,
      * the value it contains is returned, otherwise a [VerificationException] is
-     * thrown with the optionally provided [message].
+     * thrown with the optionally provided [message] and the reason of the
+     * failure.
      *
      * @throws VerificationException if the result is not successful.
      */

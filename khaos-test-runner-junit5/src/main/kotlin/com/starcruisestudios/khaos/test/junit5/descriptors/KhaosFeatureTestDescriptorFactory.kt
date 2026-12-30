@@ -28,7 +28,8 @@ internal object KhaosFeatureTestDescriptorFactory {
             props.featureName,
             featureTestId,
             props.sourceLocation,
-            props.sourceMethodName
+            props.sourceMethodName,
+            props.discoveryFailure
         )
         featureDescriptor.setParent(parent)
 

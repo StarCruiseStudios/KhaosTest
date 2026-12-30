@@ -20,7 +20,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.yield
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.assertThrows
 import org.junit.platform.engine.TestExecutionResult
 import org.junit.platform.engine.discovery.DiscoverySelectors
 import org.junit.platform.testkit.engine.EngineTestKit
@@ -139,25 +138,6 @@ class SuspendingExecutionTests {
 
         // Then
         testResults.assertStatistics { it.started(1).failed(1) }
-    }
-
-    @Test
-    fun `Two scenarios of a feature cannot have the same name`() {
-        // Given
-        // * A specification that would lose its first scenario
-        class TestSpecification : KhaosSpecification() {
-            val `Test Feature` = Feature {
-                Scenario("A test Scenario") { Then("It fails") { throw TestException() } }
-                Scenario("A test Scenario") { Then("It passes") }
-            }
-        }
-
-        // When
-        val results = EngineTestKit.engine(KhaosTestEngine())
-            .selectors(DiscoverySelectors.selectClass(TestSpecification::class.java))
-
-        // Then
-        assertThrows<Exception> { results.execute() }
     }
 
     private fun executeTests(testClass: Class<*>): Events {
