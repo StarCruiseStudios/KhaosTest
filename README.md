@@ -1,3 +1,5 @@
+<img src="assets/khaos.svg" alt="Khaos icon" width="128" height="128">
+
 # Khaos Test
 
 Khaos Test is a Kotlin test framework and toolkit for improving

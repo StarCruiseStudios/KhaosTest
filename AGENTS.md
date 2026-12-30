@@ -2,6 +2,7 @@
 
 A test framework for Kotlin. The [README](README.md) describes how to write tests and how other projects include it.
 `./gradlew build` builds and tests it.
+The icon, `assets/khaos.svg`, is the same file in the Khaos repository. Change them together.
 
 ## Memory
 
