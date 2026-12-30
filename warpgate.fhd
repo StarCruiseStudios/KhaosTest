@@ -10,7 +10,15 @@ serverPipelines = [
         name = "Khaos Test"
         description = "Builds and tests the framework, its JUnit runner and the example"
         group = "Khaos"
-        triggers = [{ type = "push", branch = "main" }]
+        // Only what it is built from, so that a push to the documents or to this file starts nothing.
+        triggers = [{
+            type = "push"
+            branch = "main"
+            paths = [
+                "khaos-test", "khaos-test-runner-junit5", "khaos-test-example", "gradle", "build.gradle.kts", "settings.gradle.kts",
+                "gradle.properties"
+            ]
+        }]
         steps = [
             { id = "build", name = "Build and test", command = ["{repository}/gradlew.bat", "build", "--no-daemon", "--console=plain"] }
         ]
