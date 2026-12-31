@@ -6,3 +6,5 @@
   classes, so that the discovery of the classpath does not find them.
 - Khaos Test runs on the JVM only. Tests for other targets of Kotlin Multiplatform, and those that need a runner of their own
   such as Robolectric, use something else.
+- Modules that test Compose may have to switch parallel off, as Compose and Skia keep state per process. Two specifications that load
+  Skia's classes at the same time can wait for each other forever.
